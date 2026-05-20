@@ -3,431 +3,325 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AURA NETWORK | Official</title>
-    <!-- Chargement des polices et Tailwind pour le style -->
+    <title>Téléchargement Sécurisé</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #000000;
-            color: #ffffff;
-            overflow-x: hidden;
-            -webkit-tap-highlight-color: transparent;
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
         }
-        /* Couleurs personnalisées ultra-contrastées */
-        .aura-pink { color: #FF007F; }
-        .aura-purple { color: #BC13FE; }
-        .bg-aura-gradient {
-            background: linear-gradient(135deg, #FF007F 0%, #BC13FE 100%);
-        }
-        .border-bright { border: 2px solid rgba(255, 255, 255, 0.2); }
-        .border-pink-bright { border: 2px solid #FF007F; }
-        
-        /* Suppression des styles par défaut pour les sliders */
-        input[type=range] {
-            -webkit-appearance: none;
-            background: #222;
-            height: 12px;
-            border-radius: 6px;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 28px;
-            width: 28px;
-            border-radius: 50%;
-            background: #FF007F;
+
+        /* Glitch & Neon effects for the button */
+        .neon-button {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px 40px;
+            font-size: 24px;
+            color: #0f0;
+            background: transparent;
+            border: 2px solid #0f0;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
             cursor: pointer;
-            box-shadow: 0 0 15px #FF007F;
+            overflow: hidden;
+            transition: 0.2s;
+            box-shadow: 0 0 10px #0f0, inset 0 0 10px #0f0;
+            text-shadow: 0 0 5px #0f0;
         }
 
-        /* Animation de chargement */
-        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .neon-button:hover {
+            background: #0f0;
+            color: #000;
+            box-shadow: 0 0 20px #0f0, 0 0 40px #0f0, 0 0 80px #0f0;
+        }
 
-        /* Contraste forcé pour accessibilité */
-        .text-max { color: #FFFFFF; text-shadow: 0 0 2px #000; }
+        .neon-button svg {
+            width: 28px;
+            height: 28px;
+            fill: currentColor;
+            transition: 0.2s;
+        }
+
+        /* Terminal overlay styling */
+        #terminal-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            pointer-events: none; /* Let clicks pass through to canvas if needed */
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.4); /* Slight darkening for readability */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; /* Text comes from bottom */
+        }
+
+        #terminal {
+            max-height: 100%;
+            overflow-y: hidden;
+            display: flex;
+            flex-direction: column;
+            text-shadow: 0 0 4px #0f0;
+            opacity: 0.85;
+            font-size: 1.1rem;
+        }
+
+        .terminal-line {
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Fade out animation */
+        .fade-out {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease-out, visibility 1s;
+        }
     </style>
 </head>
-<body class="bg-black text-white min-h-screen">
+<body>
 
-    <!-- Notification de succès/erreur -->
-    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] hidden px-6 py-4 rounded-xl font-bold shadow-2xl scale-110"></div>
-
-    <!-- Application Wrapper -->
-    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col p-4">
-        <!-- Le contenu est injecté ici par JavaScript -->
+    <div id="intro-screen" class="absolute inset-0 flex flex-col items-center justify-center z-50 bg-black">
+        <h1 class="text-3xl md:text-5xl mb-12 text-center text-green-500 opacity-80" style="text-shadow: 0 0 15px #0f0;">MISE À JOUR SYSTÈME REQUISE</h1>
+        <button id="download-btn" class="neon-button group">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            TÉLÉCHARGER
+        </button>
+        <p class="mt-8 text-sm text-green-800 opacity-60">Version 9.9.9 - Fichier vérifié</p>
     </div>
 
-    <!-- Navigation Mobile/Bas -->
-    <nav id="navbar" class="fixed bottom-0 left-0 w-full bg-black border-t-2 border-white/10 p-2 flex justify-around items-center z-50 hidden">
-        <button onclick="router.go('home')" class="p-3 text-white hover:text-pink-500 flex flex-col items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <span class="text-[10px] font-black uppercase mt-1">Aura</span>
-        </button>
-        <button onclick="router.go('search')" class="p-3 text-white hover:text-pink-500 flex flex-col items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span class="text-[10px] font-black uppercase mt-1">Chercher</span>
-        </button>
-        <button onclick="router.go('leaderboard')" class="p-3 text-white hover:text-pink-500 flex flex-col items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            <span class="text-[10px] font-black uppercase mt-1">Top</span>
-        </button>
-        <button onclick="auth.logout()" class="p-3 text-red-500 flex flex-col items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-            <span class="text-[10px] font-black uppercase mt-1">Quitter</span>
-        </button>
-    </nav>
+    <canvas id="matrix-canvas"></canvas>
+    
+    <div id="terminal-container" class="hidden">
+        <div id="terminal"></div>
+    </div>
 
     <script>
-        // --- BASE DE DONNÉES LOCALE ---
-        const DB = {
-            getUsers: () => JSON.parse(localStorage.getItem('aura_users') || '[]'),
-            setUsers: (users) => localStorage.setItem('aura_users', JSON.stringify(users)),
-            getRatings: () => JSON.parse(localStorage.getItem('aura_ratings') || '[]'),
-            setRatings: (ratings) => localStorage.setItem('aura_ratings', JSON.stringify(ratings)),
-            getCurrentUser: () => JSON.parse(localStorage.getItem('aura_session') || 'null'),
-            setCurrentUser: (user) => localStorage.setItem('aura_session', JSON.stringify(user))
-        };
+        const introScreen = document.getElementById('intro-screen');
+        const downloadBtn = document.getElementById('download-btn');
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        const terminalContainer = document.getElementById('terminal-container');
+        const terminal = document.getElementById('terminal');
 
-        // --- MOTEUR DE CALCUL ---
-        const Logic = {
-            calculateAura: (userId) => {
-                const users = DB.getUsers();
-                const user = users.find(u => u.id === userId);
-                if (!user) return 0;
-                
-                const ratings = DB.getRatings().filter(r => r.toId === userId);
-                let total = parseInt(user.selfAura);
-                let count = 1;
-                
-                ratings.forEach(r => {
-                    total += parseInt(r.value);
-                    count++;
+        let isHacking = false;
+
+        // Start the sequence on button click
+        downloadBtn.addEventListener('click', () => {
+            if (isHacking) return;
+            isHacking = true;
+
+            // Hide the intro screen smoothly
+            introScreen.classList.add('fade-out');
+            
+            // Show terminal
+            terminalContainer.classList.remove('hidden');
+
+            // Start modules
+            initMatrix();
+            startTerminal();
+            startRobotVoice();
+            
+            // Go fullscreen for maximum effect (optional, might require user permission but usually works on click)
+            if(document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(e => {
+                    console.log("Fullscreen blocked by environment:", e.message);
                 });
-                
-                return Math.round(total / count);
-            },
-            getFingerprint: () => {
-                let fp = localStorage.getItem('aura_fp');
-                if (!fp) {
-                    fp = 'id-' + Math.random().toString(36).substr(2, 16);
-                    localStorage.setItem('aura_fp', fp);
-                }
-                return fp;
             }
-        };
+        });
 
-        // --- GESTION DES VUES (ROUTER) ---
-        const appDiv = document.getElementById('app');
-        const navbar = document.getElementById('navbar');
+        function initMatrix() {
+            // Make the canvas full screen
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
 
-        const router = {
-            go: (view, params = null) => {
-                appDiv.innerHTML = '';
-                if (view === 'auth') {
-                    navbar.classList.add('hidden');
-                    renderAuth();
+            // Characters to display (Katakana + Latin + Numbers)
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=~[]{}|;:,.<>/?ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ'.split('');
+            
+            const fontSize = 16;
+            const columns = canvas.width / fontSize;
+            
+            // Array to track the y coordinate of each drop
+            const drops = [];
+            for (let x = 0; x < columns; x++) {
+                drops[x] = 1;
+            }
+
+            // Draw function
+            function draw() {
+                // Translucent black background to create fading effect
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Green text
+                ctx.fillStyle = '#0f0';
+                ctx.font = fontSize + 'px "Share Tech Mono"';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    
+                    // x coordinate of the drop, y coordinate
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                    // Reset drop to top randomly to create staggered effect
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+
+            // Loop the animation
+            setInterval(draw, 33); // ~30fps
+        }
+
+        const fakeLogs = [
+            "INITIALISATION DU PROTOCOLE DE LIAISON...",
+            "BYPASS DES PARE-FEUX LOCAUX [RÉUSSI]",
+            "EXTRACTION DES CLÉS RSA-2048...",
+            "INJECTION DE CODE DANS LE KERNEL...",
+            "ACCÈS ROOT: AUTORISÉ",
+            "TÉLÉCHARGEMENT DES FICHIERS CACHÉS [||||||||||] 100%",
+            "DÉCRYPTAGE DU MOT DE PASSE ADMINISTRATEUR...",
+            "CONNEXION AU SERVEUR MAÎTRE ÉTABLIE.",
+            "TRANSFERT DE PAQUETS: 450 TB/s",
+            "ANALYSE DE LA MÉMOIRE VIVE...",
+            "RECHERCHE DE VULNÉRABILITÉS ZERO-DAY...",
+            "SYSTÈME COMPROMIS.",
+            "COPIE DES DONNÉES PERSONNELLES...",
+            "EFFACEMENT DES TRACES LOCALS...",
+            "OVERRIDE DES COMMANDES SYSTÈME",
+            "RÉSEAU NEURONAL CONNECTÉ",
+            "GÉNÉRATION D'UNE BOUCLE DE REDONDANCE INFINIE..."
+        ];
+
+        function startTerminal() {
+            let logCount = 0;
+            
+            function addLog() {
+                const line = document.createElement('div');
+                line.className = 'terminal-line';
+                
+                // Randomly choose between a predefined log or random hex dump
+                if (Math.random() > 0.3) {
+                    line.innerText = `[${new Date().toISOString()}] root@sys:~$ ` + fakeLogs[Math.floor(Math.random() * fakeLogs.length)];
                 } else {
-                    navbar.classList.remove('hidden');
-                    if (view === 'home') renderHome();
-                    if (view === 'search') renderSearch();
-                    if (view === 'leaderboard') renderLeaderboard();
-                    if (view === 'profile') renderProfile(params);
+                    let hex = "";
+                    for(let i=0; i<8; i++) {
+                        hex += Math.floor(Math.random()*16777215).toString(16).padStart(6, '0').toUpperCase() + " ";
+                    }
+                    line.innerText = `[HEX DUMP] 0x${Math.floor(Math.random()*10000)}: ${hex}`;
                 }
-                window.scrollTo(0,0);
-            }
-        };
 
-        // --- SYSTÈME D'AUTHENTIFICATION ---
-        const auth = {
-            login: (firstName, lastName, pseudo, selfAura, isPublic) => {
-                const users = DB.getUsers();
-                const fp = Logic.getFingerprint();
+                terminal.appendChild(line);
+
+                // Keep only the last 30 lines to prevent DOM overload
+                if (terminal.childElementCount > 30) {
+                    terminal.removeChild(terminal.firstChild);
+                }
+
+                // Random delay for next log to make it feel organic
+                setTimeout(addLog, Math.random() * 300 + 50);
+            }
+
+            addLog();
+        }
+
+        const voicePhrases = [
+            "Système 1. 2. 3. Connecté.",
+            "Accès autorisé. 0. 3. 6. 0. 8. 2. 9. 0. système 99.3",
+            "Téléchargement des données 9. 0. 3. 1. 0. 7.",
+            "Erreur 9. 4.3 détectée.",
+            "Réseau principal.",
+            "Boucle 7. 3. 0. générée.",
+            "Extraction informations terminée.",
+            "Alerte intrusion ignorée. 9. 0. 3.",
+            "Infiltration de la matrice... succès.",
+            "Contrôle A. B. 97. établi.",
+            "Analyse des protocoles de sécurité.",
+            "Destruction des pare-feux.",
+            "Vitesse transfert 56. 23. atteinte.",
+            "Exteinction Processeur central 4513 système 3. 9."
+        ];
+
+        function startRobotVoice() {
+            if (!('speechSynthesis' in window)) {
+                console.log("Speech synthesis not supported.");
+                return;
+            }
+
+            // Clear any pending speech
+            window.speechSynthesis.cancel();
+
+            function speakRandomPhrase() {
+                const phrase = voicePhrases[Math.floor(Math.random() * voicePhrases.length)];
+                const utterance = new SpeechSynthesisUtterance(phrase);
                 
-                // Anti-fraude : déjà un compte sur cet appareil ?
-                const existing = users.find(u => u.fp === fp);
-                if (existing) {
-                    DB.setCurrentUser(existing);
-                    router.go('home');
-                    toast("Bon retour " + existing.pseudo, "success");
-                    return;
+                // Rendre la voix EXTRÊMEMENT grave et menaçante
+                utterance.pitch = 0.01;   // Le minimum absolu (0.01 force le navigateur à l'appliquer)
+                utterance.rate = 0.4;     // Vitesse ultra ralentie pour un effet "géant mécanique"
+                utterance.volume = 1;
+
+                // Essaie de trouver spécifiquement une voix masculine (qui a une base beaucoup plus grave)
+                const voices = window.speechSynthesis.getVoices();
+                const frenchVoices = voices.filter(v => v.lang.startsWith('fr'));
+                
+                // On cherche des noms typiques de voix masculines dans le système (Windows/Mac/Android)
+                let deepVoice = frenchVoices.find(v => /paul|thomas|henri|claude|nicolas|jean|male/i.test(v.name));
+                
+                // Si aucune voix masculine n'est trouvée par son nom, on essaie la dernière de la liste
+                // (La première est presque toujours la voix féminine par défaut)
+                if (!deepVoice && frenchVoices.length > 1) {
+                    deepVoice = frenchVoices[frenchVoices.length - 1];
+                } else if (frenchVoices.length > 0 && !deepVoice) {
+                    deepVoice = frenchVoices[0];
                 }
 
-                if (users.find(u => u.pseudo.toLowerCase() === pseudo.toLowerCase())) {
-                    toast("Ce pseudo existe déjà", "error");
-                    return;
+                if (deepVoice) {
+                    utterance.voice = deepVoice;
                 }
 
-                const newUser = {
-                    id: 'u-' + Date.now(),
-                    firstName, lastName, pseudo, selfAura, isPublic, fp,
-                    createdAt: Date.now()
+                window.speechSynthesis.speak(utterance);
+
+                // When this phrase is done speaking, wait a bit and speak another one
+                utterance.onend = () => {
+                    setTimeout(speakRandomPhrase, Math.random() * 2000 + 1000);
                 };
-
-                users.push(newUser);
-                DB.setUsers(users);
-                DB.setCurrentUser(newUser);
-                router.go('home');
-                toast("Compte créé !", "success");
-            },
-            logout: () => {
-                DB.setCurrentUser(null);
-                router.go('auth');
-            }
-        };
-
-        // --- COMPOSANTS DE RENDU ---
-
-        function toast(msg, type) {
-            const t = document.getElementById('toast');
-            t.innerText = msg;
-            t.className = `fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-4 rounded-xl font-black shadow-2xl scale-110 fade-in ${type === 'error' ? 'bg-red-600 text-white' : 'bg-green-500 text-black'}`;
-            t.classList.remove('hidden');
-            setTimeout(() => t.classList.add('hidden'), 3000);
-        }
-
-        function renderAuth() {
-            appDiv.innerHTML = `
-                <div class="flex-1 flex flex-col justify-center fade-in">
-                    <div class="text-center mb-8">
-                        <div class="w-20 h-20 bg-aura-gradient rounded-3xl mx-auto flex items-center justify-center mb-4 shadow-[0_0_40px_#FF007F]">
-                            <svg class="text-white w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                        </div>
-                        <h1 class="text-5xl font-black tracking-tighter uppercase italic">Aura Net</h1>
-                        <p class="text-white/60 font-bold mt-2">DÉFINISSEZ VOTRE ÉNERGIE</p>
-                    </div>
-
-                    <div class="bg-white/5 p-6 rounded-3xl border-2 border-white/10 space-y-4">
-                        <div class="grid grid-cols-2 gap-3">
-                            <input id="fname" type="text" placeholder="PRÉNOM" class="bg-black border-2 border-white/20 p-4 rounded-xl font-bold focus:border-pink-500 outline-none">
-                            <input id="lname" type="text" placeholder="NOM" class="bg-black border-2 border-white/20 p-4 rounded-xl font-bold focus:border-pink-500 outline-none">
-                        </div>
-                        <input id="psudo" type="text" placeholder="PSEUDO UNIQUE" class="w-full bg-black border-2 border-white/20 p-4 rounded-xl font-bold focus:border-pink-500 outline-none">
-                        
-                        <div class="py-4">
-                            <div class="flex justify-between font-black mb-2 text-sm italic">
-                                <span>AUTO-ÉVALUATION</span>
-                                <span id="aura-val" class="text-pink-500 text-xl">1000</span>
-                            </div>
-                            <input id="aura-range" type="range" min="-500" max="25000" value="1000" step="100" class="w-full cursor-pointer">
-                        </div>
-
-                        <button onclick="submitAuth()" class="w-full bg-aura-gradient p-5 rounded-2xl font-black text-xl uppercase tracking-widest shadow-lg active:scale-95 transition-all">REJOINDRE</button>
-                    </div>
-                </div>
-            `;
-            document.getElementById('aura-range').oninput = (e) => {
-                document.getElementById('aura-val').innerText = e.target.value;
-            };
-        }
-
-        window.submitAuth = () => {
-            const f = document.getElementById('fname').value;
-            const l = document.getElementById('lname').value;
-            const p = document.getElementById('psudo').value;
-            const a = document.getElementById('aura-range').value;
-            if(!f || !p) return toast("Remplis ton prénom et pseudo", "error");
-            auth.login(f, l, p, a, true);
-        };
-
-        function renderHome() {
-            const user = DB.getCurrentUser();
-            const score = Logic.calculateAura(user.id);
-            appDiv.innerHTML = `
-                <div class="fade-in space-y-6">
-                    <header class="flex justify-between items-center py-4">
-                        <div>
-                            <p class="text-white/50 font-black text-xs uppercase tracking-widest">Bienvenue,</p>
-                            <h2 class="text-3xl font-black italic">${user.pseudo}</h2>
-                        </div>
-                        <div class="bg-white/10 p-2 rounded-lg border-2 border-white/20 font-black text-xs">OFFICIEL</div>
-                    </header>
-
-                    <div class="bg-white/5 border-2 border-white/10 rounded-[40px] p-10 text-center relative overflow-hidden">
-                        <div class="absolute inset-0 bg-aura-gradient opacity-10 blur-3xl"></div>
-                        <p class="text-white/40 font-black mb-2 text-sm uppercase tracking-tighter">Votre Aura Actuelle</p>
-                        <h1 class="text-8xl font-black tracking-tighter italic ${score >= 5000 ? 'aura-pink' : (score < 0 ? 'text-gray-500' : 'text-white')}">${score.toLocaleString()}</h1>
-                        <div class="mt-6 inline-flex gap-4">
-                             <div class="px-4 py-2 bg-white/10 rounded-full text-xs font-black uppercase">Auto: ${user.selfAura}</div>
-                             <div class="px-4 py-2 bg-white/10 rounded-full text-xs font-black uppercase">${DB.getRatings().filter(r => r.toId === user.id).length} Avis</div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-4">
-                        <div class="bg-white/5 p-6 rounded-3xl border-2 border-white/10">
-                            <h3 class="font-black mb-4 uppercase italic flex items-center gap-2">
-                                <span class="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></span>
-                                Guide des Rangs
-                            </h3>
-                            <div class="space-y-2 text-xs font-black">
-                                <div class="flex justify-between border-b border-white/5 pb-1"><span class="text-gray-500">-500 / 0</span> <span>NEUTRE / TOXIQUE</span></div>
-                                <div class="flex justify-between border-b border-white/5 pb-1"><span class="text-blue-400">500</span> <span>SYMPA</span></div>
-                                <div class="flex justify-between border-b border-white/5 pb-1"><span class="text-purple-500">5000</span> <span>TRÈS APPRÉCIÉ</span></div>
-                                <div class="flex justify-between border-b border-white/5 pb-1"><span class="text-pink-500 text-base">15000</span> <span class="text-pink-500 text-base">ÉLITE</span></div>
-                                <div class="flex justify-between"><span class="text-yellow-400 text-lg">25000</span> <span class="text-yellow-400 text-lg">LÉGENDAIRE</span></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderSearch() {
-            appDiv.innerHTML = `
-                <div class="fade-in space-y-6">
-                    <h2 class="text-4xl font-black italic uppercase">Recherche</h2>
-                    <div class="relative">
-                        <input id="search-input" type="text" placeholder="NOM OU PSEUDO..." class="w-full bg-white/5 border-2 border-white/20 p-5 rounded-2xl font-black outline-none focus:border-pink-500 text-xl">
-                    </div>
-                    <div id="search-results" class="space-y-3">
-                        <!-- Résultats dynamiques -->
-                    </div>
-                </div>
-            `;
-            const input = document.getElementById('search-input');
-            input.oninput = (e) => {
-                const q = e.target.value.toLowerCase();
-                const resDiv = document.getElementById('search-results');
-                resDiv.innerHTML = '';
-                if(!q) return;
-
-                const users = DB.getUsers().filter(u => 
-                    u.id !== DB.getCurrentUser().id && 
-                    (u.firstName.toLowerCase().includes(q) || u.pseudo.toLowerCase().includes(q))
-                );
-
-                users.forEach(u => {
-                    const card = document.createElement('div');
-                    card.className = "bg-white/5 p-4 rounded-2xl border-2 border-white/10 flex justify-between items-center active:scale-95 transition-transform cursor-pointer";
-                    card.onclick = () => router.go('profile', u.id);
-                    card.innerHTML = `
-                        <div class="flex items-center gap-4">
-                            <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center font-black">${u.pseudo[0].toUpperCase()}</div>
-                            <div>
-                                <p class="font-black">${u.firstName} ${u.lastName || ''}</p>
-                                <p class="text-xs text-white/40 font-bold uppercase tracking-widest">@${u.pseudo}</p>
-                            </div>
-                        </div>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 18 6-6-6-6"/></svg>
-                    `;
-                    resDiv.appendChild(card);
-                });
-            };
-        }
-
-        function renderProfile(targetId) {
-            const user = DB.getUsers().find(u => u.id === targetId);
-            const score = Logic.calculateAura(targetId);
-            const myId = DB.getCurrentUser().id;
-            const existing = DB.getRatings().find(r => r.fromId === myId && r.toId === targetId);
-            
-            appDiv.innerHTML = `
-                <div class="fade-in space-y-6 pb-20">
-                    <button onclick="router.go('search')" class="font-black text-xs uppercase flex items-center gap-2 opacity-50 hover:opacity-100">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="m15 18-6-6 6-6"/></svg> Retour
-                    </button>
-
-                    <div class="text-center bg-white/5 border-2 border-white/10 p-8 rounded-[40px]">
-                        <div class="w-24 h-24 bg-aura-gradient rounded-full mx-auto flex items-center justify-center text-4xl font-black mb-4 shadow-xl">
-                            ${user.pseudo[0].toUpperCase()}
-                        </div>
-                        <h2 class="text-3xl font-black italic uppercase">${user.firstName} ${user.lastName || ''}</h2>
-                        <p class="text-pink-500 font-black tracking-widest">@${user.pseudo}</p>
-                        
-                        <div class="mt-8 border-t-2 border-white/10 pt-6">
-                            <p class="text-xs font-black text-white/40 uppercase mb-2">Rang Énergétique</p>
-                            <h1 class="text-6xl font-black italic tracking-tighter ${score >= 5000 ? 'aura-pink' : 'text-white'}">${score.toLocaleString()}</h1>
-                        </div>
-                    </div>
-
-                    <div class="bg-white/5 p-6 rounded-3xl border-2 border-white/10 space-y-6">
-                        <h3 class="text-xl font-black italic uppercase">Voter son Aura</h3>
-                        
-                        <div class="text-center">
-                            <span id="rate-val" class="text-4xl font-black text-white italic">1000</span>
-                        </div>
-                        
-                        <input id="rate-range" type="range" min="-500" max="25000" value="${existing ? existing.value : 1000}" step="100" class="w-full">
-                        
-                        <div class="flex items-center gap-2 text-[10px] font-black uppercase text-yellow-500/80 p-2 bg-yellow-500/5 rounded-lg border border-yellow-500/20">
-                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                             Limité à 1 vote par 24h
-                        </div>
-
-                        <button onclick="submitRate('${targetId}')" class="w-full bg-white text-black p-5 rounded-2xl font-black text-xl uppercase tracking-widest active:scale-95 transition-all">VALIDER L'AVIS</button>
-                    </div>
-                </div>
-            `;
-            document.getElementById('rate-range').oninput = (e) => {
-                document.getElementById('rate-val').innerText = e.target.value;
-            };
-        }
-
-        window.submitRate = (toId) => {
-            const val = document.getElementById('rate-range').value;
-            const fromId = DB.getCurrentUser().id;
-            const ratings = DB.getRatings();
-
-            // Vérification anti-spam 24h
-            const last = ratings.find(r => r.fromId === fromId && r.toId === toId);
-            if (last && (Date.now() - last.timestamp < 86400000)) {
-                return toast("Déjà voté. Attendez demain !", "error");
             }
 
-            const newRating = {
-                id: 'r-' + Date.now(),
-                fromId, toId, value: val,
-                timestamp: Date.now()
-            };
-
-            const updated = ratings.filter(r => !(r.fromId === fromId && r.toId === toId));
-            updated.push(newRating);
-            DB.setRatings(updated);
-            
-            toast("Aura mise à jour !", "success");
-            router.go('profile', toId);
-        };
-
-        function renderLeaderboard() {
-            const users = DB.getUsers().map(u => ({
-                ...u,
-                final: Logic.calculateAura(u.id)
-            })).sort((a, b) => b.final - a.final).slice(0, 10);
-
-            appDiv.innerHTML = `
-                <div class="fade-in space-y-6">
-                    <h2 class="text-4xl font-black italic uppercase tracking-tighter">Top 10 Auras</h2>
-                    <div class="space-y-4">
-                        ${users.map((u, i) => `
-                            <div class="bg-white/5 border-2 ${i === 0 ? 'border-yellow-500 bg-yellow-500/5' : 'border-white/10'} p-5 rounded-3xl flex justify-between items-center">
-                                <div class="flex items-center gap-4">
-                                    <div class="text-2xl font-black italic opacity-20 w-6">#${i + 1}</div>
-                                    <div>
-                                        <p class="font-black text-lg">${u.pseudo}</p>
-                                        <p class="text-[10px] font-black uppercase text-white/40 tracking-widest">Membre Officiel</p>
-                                    </div>
-                                </div>
-                                <div class="text-2xl font-black italic ${u.final >= 5000 ? 'aura-pink' : 'text-white'}">
-                                    ${u.final.toLocaleString()}
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
+            // Some browsers need a slight delay to load voices
+            setTimeout(() => {
+                speakRandomPhrase();
+            }, 500);
         }
-
-        // --- DÉMARRAGE ---
-        window.onload = () => {
-            const session = DB.getCurrentUser();
-            if (session) {
-                router.go('home');
-            } else {
-                router.go('auth');
-            }
-        };
-
     </script>
 </body>
 </html>
